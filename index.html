@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kalkulator</title>
+  <style>
+    /* RESET va asosiy tanlovlar */
+    * { box-sizing: border-box; }
+    html,body { height:100%; margin:0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background: linear-gradient(180deg,#f6f8fb,#e9eef8); color:#0f172a; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+
+    /* Konteyner markazi */
+    .wrap {
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:2rem;
+    }
+
+    /* Kalkulator karta */
+    .calculator {
+      width: 340px;
+      max-width:100%;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(15,23,42,0.12);
+      padding: 20px;
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+    }
+
+    /* Ekran (display) */
+    .display {
+      background: linear-gradient(180deg, #f3f7ff, #eef4ff);
+      border-radius: 12px;
+      padding: 14px;
+      min-height: 64px;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:flex-end;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+      font-weight:600;
+    }
+    .display .history {
+      font-size:0.78rem;
+      color:#6b7280;
+      opacity:0.9;
+      width:100%;
+      text-align:right;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .display .value {
+      font-size:1.7rem;
+      line-height:1;
+      margin-top:4px;
+      color:#0b1220;
+      word-break:break-all;
+    }
+
+    /* Tugmalar grid */
+    .keys {
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+
+    button.key {
+      appearance:none;
+      border:0;
+      padding:14px;
+      border-radius:10px;
+      font-size:1.05rem;
+      font-weight:600;
+      cursor:pointer;
+      box-shadow: 0 6px 14px rgba(11,18,32,0.06);
+      transition: transform .06s ease, box-shadow .12s ease;
+      background: linear-gradient(180deg,#ffffff,#f7fbff);
+      color:#0b1220;
+      user-select:none;
+    }
+    button.key:active { transform: translateY(2px); box-shadow: 0 3px 8px rgba(11,18,32,0.08); }
+
+    /* Maxsus turdagi tugmalar */
+    .key.function {
+      background: linear-gradient(180deg,#fdf2f8,#fff1f3);
+      color:#9f1239;
+    }
+    .key.operator {
+      background: linear-gradient(180deg,#fff7ed,#fff4e6);
+      color:#92400e;
+    }
+    .key.equal {
+      background: linear-gradient(180deg,#0ea5e9,#0284c7);
+      color:white;
+      box-shadow: 0 8px 20px rgba(2,132,199,0.2);
+    }
+
+    /* Keng tugma (0) */
+    .key.zero {
+      grid-column: span 2;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+    }
+    .c{
+      grid-column: span 2;
+    }
+
+    /* Responsive kichik ekran uchun */
+    @media (max-width:380px) {
+      .calculator { width: 100%; padding:16px; border-radius:14px; }
+      .display .value { font-size:1.5rem; }
+      button.key { padding:12px; font-size:0.98rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main class="calculator" role="application" aria-label="Oddiy kalkulator">
+      <div class="display" aria-live="polite">
+        <div class="history" id="history"> <!-- JS orqali to'ldiriladi --> </div>
+        <div class="value" id="result">0</div>
+      </div>
+
+      <div class="keys" role="group" aria-label="Kalkulator tugmalari">
+
+        <button class="key function c"  data-action="clear">C</button>
+      
+        <button class="key function"  data-action="percent">%</button>
+        <button class="key operator"  data-action="divide">÷</button>
+
+        <button class="key" id="7" onclick="numer(event, this)" data-number="7">7</button>
+        <button class="key" id="8" onclick="numer(event, this)" data-number="8">8</button>
+        <button class="key" id="9" onclick="numer(event, this)" data-number="9">9</button>
+        <button class="key operator" data-action="multiply">×</button>
+
+        <button class="key" id="4" onclick="numer(event, this)" data-number="4">4</button>
+        <button class="key" id="5" onclick="numer(event, this)" data-number="5">5</button>
+        <button class="key" id="6" onclick="numer(event, this)" data-number="6">6</button>
+        <button class="key operator" data-action="subtract">−</button>
+
+        <button class="key" id="1" onclick="numer(event, this)" data-number="1">1</button>
+        <button class="key" id="2" onclick="numer(event, this)" data-number="2">2</button>
+        <button class="key" id="3" onclick="numer(event, this)" data-number="3">3</button>
+        <button class="key operator" data-action="add">+</button>
+
+        <button class="key zero" id="0" onclick="numer(event, this)"  data-number="0">0</button>
+        <button class="key" data-number=".">.</button>
+        <button class="key equal" data-action="equals">=</button>
+      </div>
+    </main>
+  </div>
+
+  
+<script>
+// --- KALKULATOR OBYEKT ---
+const calc = {
+  current: "",
+  previous: "",
+  operator: "",
+  operators: {
+    add: "+",
+    subtract: "-",
+    multiply: "*",
+    divide: "/"
+  }
+};
+
+
+const result = document.getElementById("result");
+const historyBox = document.getElementById("history");
+
+// --- RAQAM BOSILGANDA ---
+function numer(event, element) {
+  let num = element.getAttribute("data-number");
+
+  if (num === "." && calc.current.includes(".")) return;
+  
+  calc.current += num;
+  result.innerText = calc.current;
+}
+
+
+function setOperator(action){
+  if (!calc.current) return;
+
+  calc.previous = calc.current;
+  calc.current = "";
+  calc.operator = action;
+
+
+}
+
+// --- FUNKSIYALARNI BOG‘LASH ---
+document.querySelectorAll(".operator").forEach(btn => {
+  btn.addEventListener("click", () => {
+    let op = btn.getAttribute("data-action");
+    setOperator(op);
+  });
+});
+
+
+
+document.querySelector("[data-action='clear']").onclick = () => {
+  calc.current = "";
+  calc.previous = "";
+  calc.operator = "";
+
+  result.innerText = "0";
+};
+
+
+
+document.querySelector("[data-action='plus-minus']").onclick = () => {
+  if (!calc.current) return;
+  calc.current = (parseFloat(calc.current) * -1).toString();
+  result.innerText = calc.current;
+};
+
+
+
+document.querySelector("[data-action='percent']").onclick = () => {
+  if (!calc.current) return;
+  calc.current = (parseFloat(calc.current) / 100).toString();
+  result.innerText = calc.current;
+};
+
+
+
+document.querySelector("[data-action='equals']").onclick = () => {
+  if (!calc.previous || !calc.current) return;
+
+  let a = parseFloat(calc.previous);
+  let b = parseFloat(calc.current);
+
+  let natija = {
+    add: a + b,
+    subtract: a - b,
+    multiply: a * b,
+    divide: b === 0 ? window.alert("0 ga bo‘lish mumkin emas!") : (a / b)
+  }[calc.operator];
+};
+</script>
+
+</body>
+</html>
